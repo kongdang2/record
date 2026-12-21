@@ -38732,7 +38732,7 @@ Object.assign(window,{zipMake,safeName,crc32});
    · 기록: 각자 자기 것만 (tb_records — 없으면 예전 pms_items kind='tbrec', RLS가 사람별로 나눈다)
    · 사용량: 통역은 Edge Function이 서버에서, 전사·정리는 앱이 tb_usage 에 남긴다. 한도는 없다
    · 팀 관리(소유자만): Edge Function 'tb-admin' 이 명단 추가·삭제·로그인 링크·사용량을 맡는다 */
-const TB_VERSION='v11.6';
+const TB_VERSION='v11.7';
 /* 새 버전 확인 — 배포 때 version.json 도 같이 올린다. 열어 둔 창이 구버전이면 새로고침을 권하고, 구버전으로 통역을 새로 시작하지는 못하게 한다 */
 const tbVerNum=v=>String(v||'').replace(/^v/,'').split('.').map(n=>parseInt(n,10)||0);
 const tbVerNewer=(a,b)=>{const x=tbVerNum(a),y=tbVerNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0);}return false;};
@@ -39199,6 +39199,7 @@ function TbPwModal({open,onClose,toast}){
   </Modal>;
 }
 
+const TB_APK_URL='https://github.com/kongdang2/record/releases/download/android-latest/tongbeonyeok.apk';
 function TbLogin({onLogin,note}){
   const {Button,InfoBar}=window.HDWorkbookDesignSystem_ad60e4;
   const [email,setEmail]=React.useState(localStorage.getItem('tb.email')||'');
@@ -39234,6 +39235,13 @@ function TbLogin({onLogin,note}){
         <button type="button" onClick={()=>{setUsePw(!usePw);setErr('');}} style={{marginTop:12,border:'none',background:'none',color:'var(--text-muted)',fontSize:'var(--fs-sm2)',cursor:'pointer',padding:0}}>
           {usePw?'← 로그인 링크로 받기 (메일)':'비밀번호로 로그인'}</button>
         {!usePw&&<div style={{marginTop:8,fontSize:'var(--fs-sm)',color:'var(--text-label)',lineHeight:1.5}}>로그인 메일은 한 시간에 몇 통만 보낼 수 있습니다. 비밀번호를 정해 두면(로그인 후 머리줄 🔑) 메일 없이 바로 들어옵니다.</div>}</>}
+      {/* v11.7: 안드로이드 앱 안내(hong) — 앱 안과 아이폰에서는 숨김 */}
+      {!(window.TbNative&&TbNative.on)&&!/iPhone|iPad|iPod/.test(navigator.userAgent)&&<div data-tb="apk" style={{marginTop:20,paddingTop:16,borderTop:'1px solid var(--border-default)'}}>
+        <div style={{fontSize:'var(--fs-base)',fontWeight:700,marginBottom:4}}>📱 안드로이드 앱</div>
+        <div style={{fontSize:'var(--fs-sm2)',color:'var(--text-muted)',lineHeight:1.55,marginBottom:10}}>앱으로 쓰면 녹음·통역 중에도 <b>화면을 끄거나 다른 앱으로 이동</b>해도 계속됩니다. 브라우저에서는 이 화면을 켜 두어야 합니다.</div>
+        <a href={TB_APK_URL} style={{display:'block',textAlign:'center',padding:'9px 10px',border:'1px solid var(--wb-ink,#111827)',borderRadius:6,color:'var(--wb-ink,#111827)',fontWeight:600,fontSize:'var(--fs-base)',textDecoration:'none'}}>⬇ 앱 받기 (APK)</a>
+        <div style={{marginTop:8,fontSize:'var(--fs-sm)',color:'var(--text-label)',lineHeight:1.55}}>휴대폰에서 받은 파일을 눌러 설치 → 「출처를 알 수 없는 앱」 허용 → Play 프로텍트 경고가 뜨면 「무시하고 설치」 → 앱에서 이메일 + 비밀번호로 로그인</div>
+      </div>}
     </div>
   </div>;
 }
