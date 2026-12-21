@@ -1,0 +1,69 @@
+# 안드로이드 앱(APK) 만들기 — android/ 폴더가 바뀌면 자동으로, 또는 Actions 탭에서 손으로 돌린다.
+# 결과는 Releases 의 「android-latest」에 올라간다:
+#   https://github.com/kongdang2/record/releases/download/android-latest/tongbeonyeok.apk
+# 웹앱(index.html)만 고치면 APK 를 다시 만들 필요 없다 — 앱이 웹앱 주소를 그대로 불러온다.
+#
+# 서명 열쇠: 저장소 Settings > Secrets and variables > Actions 의
+#   TB_KEYSTORE_B64 (열쇠 파일 base64), TB_KEYSTORE_PASSWORD, TB_KEY_ALIAS
+# 열쇠가 매번 같아야 새 APK 가 앞의 앱 위에 덮어 설치된다. 없으면 임시 열쇠로 서명한다(그때는 지우고 다시 깔아야 함).
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.TB_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/tb.jks"
+            echo "TB_KEYSTORE=$RUNNER_TEMP/tb.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=release" >> "$GITHUB_ENV"
+          else
+            echo "::warning::TB_KEYSTORE_B64 secret 이 없어 임시 열쇠로 서명합니다"
+            echo "SIGNED=temp" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK
+        working-directory: android
+        env:
+          TB_KEYSTORE_PASSWORD: ${{ secrets.TB_KEYSTORE_PASSWORD }}
+          TB_KEY_ALIAS: ${{ secrets.TB_KEY_ALIAS }}
+        run: gradle --no-daemon assembleRelease
+
+      - name: Publish to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk tongbeonyeok.apk
+          NOTE="휴대폰에서 tongbeonyeok.apk 를 받아 설치하세요. 화면과 기능은 웹앱과 같고, 녹음·통역 중에는 화면을 끄거나 다른 앱을 써도 계속됩니다."
+          if [ "$SIGNED" = temp ]; then NOTE="$NOTE (임시 서명 빌드 — 다음 빌드를 깔 때는 앞의 앱을 지우고 깔아야 합니다)"; fi
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest tongbeonyeok.apk \
+            --target "$GITHUB_SHA" \
+            --title "통번역 안드로이드 앱 (빌드 ${{ github.run_number }})" \
+            --notes "$NOTE" \
+            --latest

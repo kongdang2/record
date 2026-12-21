@@ -1,0 +1,46 @@
+plugins { id 'com.android.application' }
+
+// 서명 열쇠는 GitHub Secrets 에서 받는다(워크플로가 파일로 풀어 둔다).
+// 열쇠가 매번 같아야 새 APK 를 깔 때 앞의 앱 위에 덮어 설치된다.
+def ksFile = System.getenv('TB_KEYSTORE') ? file(System.getenv('TB_KEYSTORE')) : null
+
+android {
+    namespace 'io.github.kongdang2.tongbeonyeok'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.kongdang2.tongbeonyeok'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    signingConfigs {
+        if (ksFile != null && ksFile.exists()) {
+            release {
+                storeFile ksFile
+                storePassword System.getenv('TB_KEYSTORE_PASSWORD')
+                keyAlias(System.getenv('TB_KEY_ALIAS') ?: 'tb')
+                keyPassword System.getenv('TB_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig (ksFile != null && ksFile.exists()) ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
